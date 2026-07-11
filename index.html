@@ -24,6 +24,7 @@
       --accent-hover: #0ea5e9;
       --tip-color: #a78bfa;
       --total-color: #34d399;
+      --split-color: #38bdf8;
       --radius: 12px;
       --shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
     }
@@ -77,6 +78,21 @@
     }
 
     .field {
+      margin-bottom: 1.25rem;
+    }
+
+    .split-section {
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      margin-bottom: 0.25rem;
+    }
+
+    .section-title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       margin-bottom: 1.25rem;
     }
 
@@ -184,9 +200,22 @@
       font-size: 1.75rem;
     }
 
+    .result-value.split {
+      color: var(--split-color);
+      font-size: 1.75rem;
+    }
+
     .total-row {
       background: rgba(52, 211, 153, 0.08);
       border: 1px solid rgba(52, 211, 153, 0.2);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin-top: 0.25rem;
+    }
+
+    .split-row {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
       border-radius: var(--radius);
       padding: 1rem 1.25rem;
       margin-top: 0.25rem;
@@ -239,7 +268,15 @@
         font-size: 1.5rem;
       }
 
+      .result-value.split {
+        font-size: 1.5rem;
+      }
+
       .total-row {
+        padding: 1.125rem 1rem;
+      }
+
+      .split-row {
         padding: 1.125rem 1rem;
       }
     }
@@ -301,14 +338,38 @@
       </div>
     </div>
 
+    <div class="split-section">
+      <h2 class="section-title">Split the Bill</h2>
+      <div class="field">
+        <label for="people">Number of People</label>
+        <div class="input-wrapper">
+          <input
+            type="number"
+            id="people"
+            placeholder="1"
+            min="1"
+            step="1"
+            inputmode="numeric"
+            autocomplete="off"
+            enterkeyhint="done"
+            value="1"
+          >
+        </div>
+      </div>
+    </div>
+
     <section class="results" aria-live="polite">
       <div class="result-row">
         <span class="result-label">Tip Amount</span>
         <span class="result-value tip" id="tip-amount">$0.00</span>
       </div>
       <div class="result-row total-row">
-        <span class="result-label">Total Amount</span>
+        <span class="result-label">Total Bill</span>
         <span class="result-value total" id="total-amount">$0.00</span>
+      </div>
+      <div class="result-row split-row">
+        <span class="result-label">Amount Each Person Pays</span>
+        <span class="result-value split" id="per-person-amount">$0.00</span>
       </div>
     </section>
   </main>
@@ -316,8 +377,10 @@
   <script>
     const billInput = document.getElementById("bill");
     const tipInput = document.getElementById("tip");
+    const peopleInput = document.getElementById("people");
     const tipAmountEl = document.getElementById("tip-amount");
     const totalAmountEl = document.getElementById("total-amount");
+    const perPersonAmountEl = document.getElementById("per-person-amount");
 
     function formatCurrency(amount) {
       return new Intl.NumberFormat("en-US", {
@@ -328,19 +391,40 @@
       }).format(amount);
     }
 
+    function sanitizeInputs() {
+      if (billInput.value !== "" && parseFloat(billInput.value) < 0) {
+        billInput.value = "0";
+      }
+
+      if (tipInput.value !== "" && parseFloat(tipInput.value) < 0) {
+        tipInput.value = "0";
+      }
+
+      const people = parseInt(peopleInput.value, 10);
+      if (peopleInput.value !== "" && (isNaN(people) || people < 1)) {
+        peopleInput.value = "1";
+      }
+    }
+
     function calculate() {
-      const bill = parseFloat(billInput.value) || 0;
-      const tipPercent = parseFloat(tipInput.value) || 0;
+      sanitizeInputs();
+
+      const bill = Math.max(0, parseFloat(billInput.value) || 0);
+      const tipPercent = Math.max(0, parseFloat(tipInput.value) || 0);
+      const people = Math.max(1, parseInt(peopleInput.value, 10) || 1);
 
       const tipAmount = bill * (tipPercent / 100);
       const totalAmount = bill + tipAmount;
+      const perPersonAmount = totalAmount / people;
 
       tipAmountEl.textContent = formatCurrency(tipAmount);
       totalAmountEl.textContent = formatCurrency(totalAmount);
+      perPersonAmountEl.textContent = formatCurrency(perPersonAmount);
     }
 
     billInput.addEventListener("input", calculate);
     tipInput.addEventListener("input", calculate);
+    peopleInput.addEventListener("input", calculate);
 
     calculate();
   </script>
